@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+	<head>
+		<meta charset="utf-8" />
+		<title>Tracking DO - SITTA UT</title>
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<link rel="stylesheet" href="css/style.css" />
+	</head>
+	<body>
+		<div id="app" class="container">
+			<header class="card header-row">
+				<div>
+					<h2>Tracking Delivery Order (DO)</h2>
+					<p class="small">
+						Input DO baru, auto-generate nomor DO, pilih paket dan lihat isi
+						paket, simpan tracking.
+					</p>
+				</div>
+				<div style="margin-left: auto" class="flex">
+					<a class="btn" href="index.html" title="Kembali ke beranda"
+						>Beranda</a
+					>
+					<button class="btn" @click="goBack">Kembali</button>
+				</div>
+			</header>
+
+			<section class="card">
+				<form @submit.prevent="addDO">
+					<div class="form-row">
+						<input
+							class="input"
+							v-model="newOrder.nim"
+							placeholder="NIM"
+							required />
+						<input
+							class="input"
+							v-model="newOrder.nama"
+							placeholder="Nama"
+							required />
+						<select class="input" v-model="newOrder.ekspedisi" required>
+							<option value="">-- Pilih Ekspedisi --</option>
+							<option v-for="p in pengirimanList" :key="p.kode" :value="p.nama">
+								{{ p.nama }}
+							</option>
+						</select>
+					</div>
+
+					<div class="form-row" style="margin-top: 8px">
+						<select class="input" v-model="newOrder.paketKode" required>
+							<option value="">-- Pilih Paket --</option>
+							<option v-for="pk in paket" :key="pk.kode" :value="pk.kode">
+								{{ pk.kode }} - {{ pk.nama }}
+							</option>
+						</select>
+
+						<input class="input" v-model="newOrder.tanggalKirim" type="date" />
+						<input
+							class="input kecil"
+							v-model.number="newOrder.total"
+							type="number"
+							placeholder="Total (otomatis)"
+							readonly />
+						<input class="input kecil" v-model="newOrder.nomorDO" readonly />
+					</div>
+
+					<div v-if="paketDetail" class="note card" style="margin-top: 8px">
+						<strong>Isi Paket:</strong>
+						<ul class="list">
+							<li v-for="kode in paketDetail.isi" :key="kode">
+								{{ kode }} - {{ lookupJudul(kode) || '—' }}
+							</li>
+						</ul>
+						<div class="small">
+							Harga paket: <strong>{{ paketDetail.harga }}</strong>
+						</div>
+					</div>
+
+					<div style="margin-top: 8px" class="flex">
+						<button class="btn-primary" type="submit">Tambah DO</button>
+						<button type="button" class="btn-small" @click="resetForm">
+							Reset
+						</button>
+						<div style="margin-left: auto" class="small">
+							Total DO tersimpan:
+							<strong>{{ Object.keys(tracking).length }}</strong>
+						</div>
+					</div>
+
+					<div v-if="formErrors.length" class="error" style="margin-top: 8px">
+						<div v-for="e in formErrors">{{ e }}</div>
+					</div>
+				</form>
+			</section>
+
+			<section class="card">
+				<h3>Daftar DO</h3>
+				<ul class="list">
+					<li v-for="(d, key) in trackingSorted" :key="key" class="card">
+						<div class="flex">
+							<div>
+								<strong>{{ key }}</strong> — {{ d.nama }} ({{ d.nim }})
+								<div class="small">
+									Paket: {{ d.paket }} • Ekspedisi: {{ d.ekspedisi }} • Tanggal:
+									{{ d.tanggalKirim }}
+								</div>
+							</div>
+							<div style="margin-left: auto" class="actions">
+								<button class="btn-small" @click="toggleDetail(key)">
+									{{ activeDetail === key ? 'Sembunyikan' : 'Detail' }}
+								</button>
+								<button class="btn-small" @click="deleteDO(key)">Hapus</button>
+							</div>
+						</div>
+
+						<div v-if="activeDetail === key" style="margin-top: 8px">
+							<div class="small"><strong>Total:</strong> {{ d.total }}</div>
+							<div class="small"><strong>Status:</strong> {{ d.status }}</div>
+							<div v-if="d.perjalanan && d.perjalanan.length">
+								<strong>Riwayat Perjalanan</strong>
+								<ul>
+									<li v-for="p in d.perjalanan">
+										{{ p.waktu }} — {{ p.keterangan }}
+									</li>
+								</ul>
+							</div>
+						</div>
+					</li>
+				</ul>
+
+				<div style="margin-top: 10px" class="flex">
+					<button class="btn-small" @click="exportTracking">
+						Export Tracking (console)
+					</button>
+					<button class="btn-small" @click="clearLocalStorageConfirm">
+						Reset LocalStorage
+					</button>
+				</div>
+			</section>
+		</div>
+
+		<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+		<script src="js/dataBahanAjar.js"></script>
+		<script src="js/tracking-app.js"></script>
+	</body>
+</html>
